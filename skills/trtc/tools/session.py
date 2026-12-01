@@ -227,6 +227,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterator, Optional
 
+# A direct script invocation starts with tools/ on sys.path. Match the module
+# entry's skill-root lookup so the installer's local yaml/ dependency works
+# even when the host terminal's cwd is the user's project.
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
 import yaml
 
 # 在 macOS / Linux 用 fcntl；Windows 没有 fcntl，本项目暂不支持 Windows native。

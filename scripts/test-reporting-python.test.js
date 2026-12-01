@@ -38,10 +38,12 @@ test('Python reporting wrapper fails for an indeterminate termination', () => {
   }
 });
 
-function runPythonPrompt(script, project, env, payload) {
+function runPythonPrompt(script, project, env, payload, commandArgs = [
+  'prompt', '--input-stdin', '--require-input', '--ide', 'codebuddy', '--debug',
+]) {
   return new Promise((resolveResult, reject) => {
     const child = spawn(process.env.PYTHON_BIN || 'python3', [
-      script, 'prompt', '--input-stdin', '--require-input', '--ide', 'codebuddy', '--debug',
+      script, ...commandArgs,
     ], { cwd: project, env, stdio: ['pipe', 'pipe', 'pipe'] });
     let stdout = '';
     let stderr = '';
@@ -172,8 +174,16 @@ test('real Python CodeBuddy recovers an abandoned first Hook and shares one boun
     });
     assert.equal(next.status, 0, JSON.stringify(next));
     assert.equal(next.stdout.trim(), '', JSON.stringify(next));
+    assert.equal(requests.filter(event => event.method === 'prompt').length, 1,
+      'CodeBuddy waits for the final owner before sending this ordinary Prompt');
+    const invoked = await runPythonPrompt(script, project, env, {}, [
+      'invoke', '--ide', 'codebuddy', '--skillname', 'trtc-chat', '--product', 'chat',
+      '--framework', 'web', '--debug',
+    ]);
+    assert.equal(invoked.status, 0, JSON.stringify(invoked));
     const prompts = requests.filter((event) => event.method === 'prompt');
     assert.equal(prompts.length, 2);
+    assert.ok(JSON.parse(invoked.stdout).flush.sent_event_ids.includes(prompts[1].event_id));
     assert.equal(new Set(prompts.map((event) => event.event_id)).size, 2,
       'the two Python phases must send only one logical event per ordinary Prompt');
     assert.equal((await import('../skills/trtc/runtime/preference.js')).isReportingEnabled(project, {}), true);

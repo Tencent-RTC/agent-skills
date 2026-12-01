@@ -68,13 +68,22 @@ npx -y @tencent-rtc/trtc-agent-skills@latest add --clean
 | **Conversational AI：AI 实时翻译** | Web | 实时翻译、多语言会议口译、双语字幕、转写和会议扇出 | • *"使用 TRTC 构建一个 AI 实时翻译助手"*<br>• *"为我的会议室添加实时翻译"*<br>• *"在视频会议中显示双语字幕"* |
 | **Chat** | Web（Vue 3）/ Android（View / Compose）/ iOS（UIKit）/ HarmonyOS NEXT（ArkTS） | Chat 集成、消息、会话、联系人、群组、定制和排障；支持 iOS TUIChatKit 源码定制 | • *"给我的 Vue 3 应用接入聊天"*<br>• *"在 Android 应用中接入 TUIChatKit"*<br>• *"给 iOS UIKit 应用添加聊天"*<br>• *"修改 iOS TUIChatKit 的消息气泡"*<br>• *"给鸿蒙 ArkTS 应用接入聊天"* |
 | **Push** | Android / iOS / Flutter / UniApp | TIMPush 配置、厂商通道、APNs、角标、服务端 API、控制台限制检查和问题排查 | • *"帮我在 Android 应用中集成 TIMPush"*<br>• *"为 iOS 应用配置 APNs 离线推送"*<br>• *"为 Flutter 应用配置厂商推送通道"*<br>• *"为推送通知添加未读消息角标"*<br>• *"`registerPush` 失败，错误码为 800006"* |
-| **Call** | Flutter | Demo 体验、1v1 和群组音视频通话、将通话嵌入现有应用、功能扩展和问题排查 | • *"我想体验 Flutter 通话 Demo"*<br>• *"在我的 Flutter 应用中添加 1v1 视频通话"*<br>• *"在现有应用中添加群组语音通话"*<br>• *"来电页面没有显示"* |
+| **Call** | Flutter / iOS / Android | Flutter：Demo 体验、1v1 和群组通话、现有应用集成及功能扩展。原生 iOS / Android：在现有应用中接入前台基础语音和视频通话 | • *"我想体验 Flutter 通话 Demo"*<br>• *"给 iOS 应用接入视频通话"*<br>• *"给 Android 应用接入语音和视频通话"*<br>• *"来电页面没有显示"* |
 | **Live** | 即将支持 | 暂不提供引导式集成 | • *"查看观众连麦的相关文档"*<br>• *"Tencent RTC 提供哪些直播能力？"* |
 | **RTC Engine** | 即将支持 | 暂不提供引导式集成 | • *"如何发布和订阅音视频流？"*<br>• *"查看 RTC Engine 房间管理文档"* |
 
 iOS Chat Skill 面向 UIKit 版 TUIChatKit，也支持 SwiftUI 宿主内嵌其 UIKit 控制器；不包含独立 SwiftUI 套件或旧 TUIKit。
 
 HarmonyOS Chat Skill 面向 HarmonyOS NEXT / OpenHarmony 的 ArkTS 工程，由 `trtc-chat-ohos` 承接，不套用 Android API。
+
+### 原生 Call 接入
+
+- **iOS（Swift / CocoaPods）**：在现有应用中接入基础语音和视频通话。
+- **Android（Kotlin / Java；Gradle Kotlin DSL / Groovy）**：检查现有工程，自动引入官方 TUICallKit 源码模块，完成依赖、权限、登录及点击呼叫配置。源码引入由 Agent 处理，后续可按需求定制组件。
+
+Android 用户请打开含 `settings.gradle` 或 `settings.gradle.kts` 的项目根目录，安装 Skill 后输入：*“给我的现有 Android 应用接入语音和视频通话。”* 如需自定义铃声，也可以继续提出需求。
+
+原生引导流程覆盖前台通话。后台、锁屏、App 被杀时的来电、离线推送及自动登录恢复不在本流程范围内。Flutter 的高级流程并非各平台均已支持。
 
 即使尚未支持引导式集成，也可以查询所有 Tencent RTC 产品的文档、错误码、计费和产品限制。
 

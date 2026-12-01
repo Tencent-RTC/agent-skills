@@ -92796,7 +92796,7 @@ var t = __toESM(require_lib4(), 1);
 var import_compiler_sfc = __toESM(require_compiler_sfc_cjs(), 1);
 var import_compiler_dom = __toESM(require_compiler_dom(), 1);
 var traverse = typeof import_traverse.default === "function" ? import_traverse.default : import_traverse.default.default;
-var WEB_ADAPTER_VERSION = "18.4.0";
+var WEB_ADAPTER_VERSION = "18.4.1";
 var R05_PACKAGES = ["@tencentcloud/roomkit-web-vue3", "@tencentcloud/roomkit-web-react"];
 var R07_PACKAGES = ["trtc-sdk-v5"];
 var GENERIC_SDKAPPID_FIELDS = /* @__PURE__ */ new Set([
@@ -92919,6 +92919,7 @@ function buildScriptConstBindings(ast) {
         if (val)
           bindings.set(name, val);
       }
+      path.stop();
     }
   });
   return bindings;
@@ -93076,9 +93077,8 @@ function runR18(ast, relativePath, existingCandidates = []) {
   });
   return candidates;
 }
-function runR01(ast, relativePath) {
-  const candidates = [];
-  traverse(ast, {
+function createR01Visitor(relativePath, candidates) {
+  return {
     CallExpression(path) {
       const { callee, arguments: args } = path.node;
       if (!t.isMemberExpression(callee) || !t.isIdentifier(callee.object) || callee.object.name !== "TUIKit" || !t.isIdentifier(callee.property) || callee.property.name !== "init")
@@ -93089,8 +93089,7 @@ function runR01(ast, relativePath) {
       if (val)
         candidates.push({ sdkappid: val, rule: "R01", source_type: "uikit_binding", source_path_hint: relativePath, matched_field: "SDKAppID" });
     }
-  });
-  return candidates;
+  };
 }
 function runR02_template(templateSource, filename, scriptBindings) {
   let templateAst;
@@ -93127,9 +93126,8 @@ function walkTemplateNodes(nodes, candidates, scriptBindings) {
       walkTemplateNodes(node.children, candidates, scriptBindings);
   }
 }
-function runR03(ast, relativePath) {
-  const candidates = [];
-  traverse(ast, {
+function createR03Visitor(relativePath, candidates) {
+  return {
     CallExpression(path) {
       const { callee, arguments: args } = path.node;
       if (!args.length || !t.isObjectExpression(args[0]))
@@ -93149,12 +93147,10 @@ function runR03(ast, relativePath) {
       if (val)
         candidates.push({ sdkappid: val, rule: "R03", source_type: "runtime_call", source_path_hint: relativePath, matched_field: "sdkAppID" });
     }
-  });
-  return candidates;
+  };
 }
-function runR04(ast, relativePath) {
-  const candidates = [];
-  traverse(ast, {
+function createR04Visitor(relativePath, candidates) {
+  return {
     CallExpression(path) {
       const { callee, arguments: args } = path.node;
       if (!t.isMemberExpression(callee) || !t.isMemberExpression(callee.object) || !t.isIdentifier(callee.object.object) || callee.object.object.name !== "LoginStore" || !t.isIdentifier(callee.object.property) || callee.object.property.name !== "shared" || !t.isIdentifier(callee.property) || callee.property.name !== "login" || args.length < 2)
@@ -93163,12 +93159,10 @@ function runR04(ast, relativePath) {
       if (val)
         candidates.push({ sdkappid: val, rule: "R04", source_type: "runtime_call", source_path_hint: relativePath, matched_field: "(positional arg 2)" });
     }
-  });
-  return candidates;
+  };
 }
-function runR05(ast, relativePath) {
-  const candidates = [];
-  traverse(ast, {
+function createR05Visitor(relativePath, candidates) {
+  return {
     CallExpression(path) {
       const { callee, arguments: args } = path.node;
       if (!t.isMemberExpression(callee) || !t.isIdentifier(callee.object))
@@ -93193,12 +93187,10 @@ function runR05(ast, relativePath) {
       if (val)
         candidates.push({ sdkappid: val, rule: "R05", source_type: "runtime_call", source_path_hint: relativePath, matched_field: "sdkAppId" });
     }
-  });
-  return candidates;
+  };
 }
-function runR06(ast, relativePath) {
-  const candidates = [];
-  traverse(ast, {
+function createR06Visitor(relativePath, candidates) {
+  return {
     CallExpression(path) {
       const { callee, arguments: args } = path.node;
       if (!args.length || !t.isObjectExpression(args[0]))
@@ -93218,12 +93210,10 @@ function runR06(ast, relativePath) {
       if (val)
         candidates.push({ sdkappid: val, rule: "R06", source_type: "runtime_call", source_path_hint: relativePath, matched_field: "sdkAppId" });
     }
-  });
-  return candidates;
+  };
 }
-function runR07(ast, relativePath) {
-  const candidates = [];
-  traverse(ast, {
+function createR07Visitor(relativePath, candidates) {
+  return {
     CallExpression(path) {
       const { callee, arguments: args } = path.node;
       if (!t.isMemberExpression(callee) || !t.isIdentifier(callee.object))
@@ -93263,8 +93253,7 @@ function runR07(ast, relativePath) {
       if (val)
         candidates.push({ sdkappid: val, rule: "R07", source_type: "runtime_call", source_path_hint: relativePath, matched_field: "sdkAppId" });
     }
-  });
-  return candidates;
+  };
 }
 function extractScript(source, ext, relativePath) {
   const opts = babelOptions(ext);
@@ -93280,14 +93269,22 @@ function extractScript(source, ext, relativePath) {
   }
   try {
     const constBindings = buildScriptConstBindings(ast);
-    const candidates = [
-      ...runR01(ast, relativePath),
-      ...runR03(ast, relativePath),
-      ...runR04(ast, relativePath),
-      ...runR05(ast, relativePath),
-      ...runR06(ast, relativePath),
-      ...runR07(ast, relativePath)
+    const ruleCandidates = Array.from({ length: 6 }, () => []);
+    const callVisitors = [
+      createR01Visitor(relativePath, ruleCandidates[0]),
+      createR03Visitor(relativePath, ruleCandidates[1]),
+      createR04Visitor(relativePath, ruleCandidates[2]),
+      createR05Visitor(relativePath, ruleCandidates[3]),
+      createR06Visitor(relativePath, ruleCandidates[4]),
+      createR07Visitor(relativePath, ruleCandidates[5])
     ];
+    traverse(ast, {
+      CallExpression(path) {
+        for (const visitor of callVisitors)
+          visitor.CallExpression(path);
+      }
+    });
+    const candidates = ruleCandidates.flat();
     candidates.push(...runR18(ast, relativePath, candidates));
     return { status: "ok", candidates, constBindings };
   } catch {
