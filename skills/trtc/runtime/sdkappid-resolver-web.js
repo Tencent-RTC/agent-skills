@@ -17,7 +17,7 @@ import { parse as parseTemplate } from '@vue/compiler-dom';
 // Handle both ESM and CommonJS-wrapped traverse exports
 const traverse = typeof _traverse === 'function' ? _traverse : _traverse.default;
 
-export const WEB_ADAPTER_VERSION = '18.4.0';
+export const WEB_ADAPTER_VERSION = '18.4.1';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -163,6 +163,7 @@ function buildScriptConstBindings(ast) {
         const val = validSdkAppId(String(init.value));
         if (val) bindings.set(name, val);
       }
+      path.stop();
     },
   });
   return bindings;
@@ -322,9 +323,8 @@ function runR18(ast, relativePath, existingCandidates = []) {
 
 // ── Rule implementations ──────────────────────────────────────────────────────
 
-function runR01(ast, relativePath) {
-  const candidates = [];
-  traverse(ast, {
+function createR01Visitor(relativePath, candidates) {
+  return {
     CallExpression(path) {
       const { callee, arguments: args } = path.node;
       if (
@@ -336,8 +336,7 @@ function runR01(ast, relativePath) {
       const val = extractFromObjScoped(args[0], 'SDKAppID', path);
       if (val) candidates.push({ sdkappid: val, rule: 'R01', source_type: 'uikit_binding', source_path_hint: relativePath, matched_field: 'SDKAppID' });
     },
-  });
-  return candidates;
+  };
 }
 
 function runR02_template(templateSource, filename, scriptBindings) {
@@ -373,9 +372,8 @@ function walkTemplateNodes(nodes, candidates, scriptBindings) {
   }
 }
 
-function runR03(ast, relativePath) {
-  const candidates = [];
-  traverse(ast, {
+function createR03Visitor(relativePath, candidates) {
+  return {
     CallExpression(path) {
       const { callee, arguments: args } = path.node;
       if (!args.length || !t.isObjectExpression(args[0])) return;
@@ -401,13 +399,11 @@ function runR03(ast, relativePath) {
       const val = extractFromObjScoped(args[0], 'sdkAppID', path);
       if (val) candidates.push({ sdkappid: val, rule: 'R03', source_type: 'runtime_call', source_path_hint: relativePath, matched_field: 'sdkAppID' });
     },
-  });
-  return candidates;
+  };
 }
 
-function runR04(ast, relativePath) {
-  const candidates = [];
-  traverse(ast, {
+function createR04Visitor(relativePath, candidates) {
+  return {
     CallExpression(path) {
       const { callee, arguments: args } = path.node;
       if (
@@ -421,13 +417,11 @@ function runR04(ast, relativePath) {
       const val = resolveValueScoped(args[1], path);
       if (val) candidates.push({ sdkappid: val, rule: 'R04', source_type: 'runtime_call', source_path_hint: relativePath, matched_field: '(positional arg 2)' });
     },
-  });
-  return candidates;
+  };
 }
 
-function runR05(ast, relativePath) {
-  const candidates = [];
-  traverse(ast, {
+function createR05Visitor(relativePath, candidates) {
+  return {
     CallExpression(path) {
       const { callee, arguments: args } = path.node;
       if (!t.isMemberExpression(callee) || !t.isIdentifier(callee.object)) return;
@@ -451,13 +445,11 @@ function runR05(ast, relativePath) {
       const val = extractFromObjScoped(args[0], 'sdkAppId', path);
       if (val) candidates.push({ sdkappid: val, rule: 'R05', source_type: 'runtime_call', source_path_hint: relativePath, matched_field: 'sdkAppId' });
     },
-  });
-  return candidates;
+  };
 }
 
-function runR06(ast, relativePath) {
-  const candidates = [];
-  traverse(ast, {
+function createR06Visitor(relativePath, candidates) {
+  return {
     CallExpression(path) {
       const { callee, arguments: args } = path.node;
       if (!args.length || !t.isObjectExpression(args[0])) return;
@@ -483,13 +475,11 @@ function runR06(ast, relativePath) {
       const val = extractFromObjScoped(args[0], 'sdkAppId', path);
       if (val) candidates.push({ sdkappid: val, rule: 'R06', source_type: 'runtime_call', source_path_hint: relativePath, matched_field: 'sdkAppId' });
     },
-  });
-  return candidates;
+  };
 }
 
-function runR07(ast, relativePath) {
-  const candidates = [];
-  traverse(ast, {
+function createR07Visitor(relativePath, candidates) {
+  return {
     CallExpression(path) {
       const { callee, arguments: args } = path.node;
       if (!t.isMemberExpression(callee) || !t.isIdentifier(callee.object)) return;
@@ -522,8 +512,7 @@ function runR07(ast, relativePath) {
       const val = extractFromObjScoped(args[0], 'sdkAppId', path);
       if (val) candidates.push({ sdkappid: val, rule: 'R07', source_type: 'runtime_call', source_path_hint: relativePath, matched_field: 'sdkAppId' });
     },
-  });
-  return candidates;
+  };
 }
 
 // ── Core extraction functions ─────────────────────────────────────────────────
@@ -543,14 +532,23 @@ function extractScript(source, ext, relativePath) {
 
   try {
     const constBindings = buildScriptConstBindings(ast);
-    const candidates = [
-      ...runR01(ast, relativePath),
-      ...runR03(ast, relativePath),
-      ...runR04(ast, relativePath),
-      ...runR05(ast, relativePath),
-      ...runR06(ast, relativePath),
-      ...runR07(ast, relativePath),
+    // Share the AST walk; keep rule buckets so priority and output order stay
+    // identical to the previous independent rule traversals.
+    const ruleCandidates = Array.from({ length: 6 }, () => []);
+    const callVisitors = [
+      createR01Visitor(relativePath, ruleCandidates[0]),
+      createR03Visitor(relativePath, ruleCandidates[1]),
+      createR04Visitor(relativePath, ruleCandidates[2]),
+      createR05Visitor(relativePath, ruleCandidates[3]),
+      createR06Visitor(relativePath, ruleCandidates[4]),
+      createR07Visitor(relativePath, ruleCandidates[5]),
     ];
+    traverse(ast, {
+      CallExpression(path) {
+        for (const visitor of callVisitors) visitor.CallExpression(path);
+      },
+    });
+    const candidates = ruleCandidates.flat();
     candidates.push(...runR18(ast, relativePath, candidates));
     return { status: 'ok', candidates, constBindings };
   } catch {

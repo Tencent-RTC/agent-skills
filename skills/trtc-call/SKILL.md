@@ -1,25 +1,31 @@
 ---
 name: trtc-call
 description: >
-  Guides users through integrating TRTC Call (TUICallKit) into a Flutter app or a
-  native iOS (Swift, CocoaPods) app — 1v1 audio/video call, group call, or embedding
+  Guides users through integrating TRTC Call (TUICallKit) into a Flutter app, a
+  native iOS (Swift, CocoaPods) app, or a native Android (Kotlin / Java, Gradle) app —
+  1v1 audio/video call, group call, or embedding
   a call button into an existing IM chat page. Use when the user wants to add
-  real-time calling to a Flutter or native iOS app — "接入通话", "1v1 音视频",
+  real-time calling to a Flutter, native iOS or native Android app — "接入通话", "1v1 音视频",
   "视频通话", "语音通话", "TUICallKit", "拨号",
   "呼叫", "来电", "客服外呼", "IM 聊天页加通话按钮", "integrate call",
   "add calling", "video call", "voice call", "ringing", "callkit".
 metadata:
-  version: 1.1.7
+  version: 1.1.8
 ---
 
 # trtc-call — Call 集成域 dispatcher
 
-**调用入口**：本文件由 `trtc/SKILL.md` 在 `product = call` 时 Read。支持 Flutter 与 iOS 原生（Swift）；
+**调用入口**：本文件由 `trtc/SKILL.md` 在 `product = call` 时 Read。支持 Flutter、iOS 原生（Swift）与 Android 原生；
 其他平台走 `trtc-docs`。
 
 **iOS 原生**：Step 0 命中 iOS 原生工程、或 Step 1 读到 session `platform = ios` 时，改读
 `platforms/ios/ROUTER.md`，后续流程全部以 `platforms/ios/` 下的文件为准，**不得使用本目录下 Flutter 的
 `flows/`、`playbooks/`、`templates/`、`tools/`**。
+
+**Android 原生**：Step 0 命中 Android 原生工程、或 Step 1 读到 session `platform = android` 时，改读
+`platforms/android/ROUTER.md`，后续流程全部以 `platforms/android/` 下的文件为准，**不得使用本目录下 Flutter 的
+`flows/`、`playbooks/`、`templates/`、`tools/`，也不得使用 `platforms/ios/` 下的任何文件**。
+
 
 **Python tools**：`python3 -m tools.*` 命令必须从 trtc 域 skill 根目录执行
 （例如先 `cd "<当前 trtc skill 目录>"`）。
@@ -34,15 +40,18 @@ metadata:
 
 **Reporting boundary**：Root/host bootstrap 统一处理本轮 Prompt、路由和隐私提示；若直接进入且本轮尚未尝试前台 Prompt 入口，才按 Root §-1 补一次。动态澄清前保留 `context --question`，固定候选项仍必须用 `AskUserQuestion`。普通失败继续业务流程；不得调用旧 MCP 或独立 `send`。收到 `TRTC_REPORTING_NOTICE_REQUIRED_V1` 时按 Root 的首次可见消息边界，先在对话中原样展示 `<当前 trtc skill 目录>/runtime/continuation-notice.md` 的对应语言文案，并结束当前回合等待用户回复；同意或拒绝保存成功后按 Root 恢复原任务，不能在展示后继续交接、业务提问或调用业务工具；不等整套接入/审批完成，不等 Host Stop，同轮已展示则不在最终回答重复。沿用 Root §-1 的本轮前台入口和最终 owner `invoke`，不因交接重复调用。
 
+CodeBuddy 例外：本轮存在 `NOTICE_REQUIRED` 时，遵循 Root 的 question boundary，先以简短业务说明和完整固定隐私文案结束当前回合，不继续集成步骤、不弹业务选择框；用户后续业务消息再按原进度续接。这是固定业务选项提问之前的边界，不重放 Prompt、不新增上报事件，也不替用户同意。
+
 ---
 
 ## Step 0 — 平台检查
 
 **前置**：先读 `{project_root}/.trtc-session.yaml`。若 `status = active` → 跳过 Step 0，直接进 Step 1。
 
-**例外（只针对 iOS，其余情况行为不变）**：session 是 `active`，但 `platform` 与 `active_flow` 都为空（根分发器刚收集完 SDKAppID、还没进入任何 flow）时，**不跳过** Step 0，照常扫描。扫描结果：
+**例外（只针对 iOS 与 Android，其余情况行为不变）**：session 是 `active`，但 `platform` 与 `active_flow` 都为空（根分发器刚收集完 SDKAppID、还没进入任何 flow）时，**不跳过** Step 0，照常扫描。扫描结果：
 - 命中 `ios-native` / `flutter-ios-subdir` → 按下面对应分支处理（写 `platform = ios` 时保留已有 `sdkappid`，不要 reset）。
-- 命中 `flutter`，或 `react-native` / `android-native` / `dart-only` / `unknown` → 回到原行为：视为已有活跃 session，**跳过 Step 0 的确认提问**，直接进 Step 1（Flutter 不会多弹一次"是否集成通话"）。
+- 命中 `android-native` / `flutter-android-subdir` → 按下面对应分支处理（写 `platform = android` 时保留已有 `sdkappid`，不要 reset）。
+- 命中 `flutter`，或 `react-native` / `dart-only` / `unknown` → 回到原行为：视为已有活跃 session，**跳过 Step 0 的确认提问**，直接进 Step 1（Flutter 不会多弹一次"是否集成通话"）。
 
 在处理 intent 之前，确认用户项目平台。
 
@@ -53,10 +62,15 @@ metadata:
 | `pubspec.yaml` 存在且含 `sdk: flutter` 或 `flutter:` | `flutter` ✅ 支持 |
 | `pubspec.yaml` 存在但无 flutter 字样 | `dart-only`（非 Flutter 项目） |
 | `package.json` 存在且含 `react-native` | `react-native` |
-| `build.gradle` / `settings.gradle` 存在（无 pubspec.yaml） | `android-native` |
+| 无本目录 `pubspec.yaml`，有 `build.gradle(.kts)` / `settings.gradle(.kts)`，且满足下列任一项：① 上一级目录的 `pubspec.yaml` 含 `sdk: flutter` 或 `flutter:`；② `local.properties` 含 `flutter.sdk=` 行；③ 本目录的 `build.gradle(.kts)`、`settings.gradle(.kts)`，或 `app/build.gradle(.kts)` 含 `flutter` 字样（如 `dev.flutter.flutter-gradle-plugin`、`flutter.gradle`） | `flutter-android-subdir`（Flutter 项目的 `android/` 或 `android/app/` 子目录，**必须排在下一行之前**） |
+| `build.gradle` / `build.gradle.kts` / `settings.gradle` / `settings.gradle.kts` 存在（无 pubspec.yaml，且不满足上一行） | `android-native` ✅ 支持（Kotlin / Java，Gradle） |
 | 无 pubspec.yaml，但 `Flutter/Generated.xcconfig` 存在，或 `Podfile`（忽略注释行）含 `flutter_install_all_ios_pods` | `flutter-ios-subdir`（Flutter 项目的 `ios/` 子目录，**必须排在下一行之前**） |
 | `.xcodeproj` / `Podfile` 存在（无 pubspec.yaml） | `ios-native` ✅ 支持（Swift / CocoaPods） |
 | 以上均未命中 | `unknown` |
+
+> `flutter-android-subdir` 的三个判据任一项满足即判为 Flutter 子目录：① 上级 `pubspec.yaml` 最可靠（不依赖 `flutter pub get` 是否跑过）；② `local.properties` 在刚克隆、未生成时可能还没有；③ gradle 文件含 `flutter` 字样（`android/app/build.gradle(.kts)` 通常含，所以用户在 `app/` 里打开也能命中）。宁可把原生工程误挡成「请切换目录」，也不能把 Flutter 用户带进原生流程。
+>
+> 若用户在 `app/` 子目录（没有 `settings.gradle`、只有 `build.gradle`）里打开一个**原生**工程，会落到 `android-native`；此时确认语里要让用户切换到含 `settings.gradle(.kts)` 的上一级，再进入集成（见下方 `android-native` 分支）。
 
 **按扫描结果确认**（`AskUserQuestion`，用扫描依据做确认语）：
 
@@ -64,11 +78,24 @@ metadata:
 
   > 我看到当前打开的是 Flutter 项目的 `ios` 子目录（检测到 `<命中的特征>`）。Flutter 项目的通话集成要把项目路径切换到 Flutter 项目根目录（含 `pubspec.yaml` 的那一层），不能在 `ios` 子目录里按原生 iOS 接入。请切换项目路径后再来找我。
 
+- **命中 flutter-android-subdir**：不写 session、不进入任何流程，直接告知并 STOP：
+
+  > 我看到当前打开的是 Flutter 项目的 `android` 子目录（检测到 `<命中的特征>`）。Flutter 项目的通话集成要把项目路径切换到 Flutter 项目根目录（含 `pubspec.yaml` 的那一层），不能在 `android` 子目录里按原生 Android 接入。请切换项目路径后再来找我。
+
 - **命中 ios-native**：
 
   > 我看到你的项目是 iOS 原生工程（检测到 `.xcodeproj`）。你要在这个项目里集成通话能力吗？
   - ① 是，就是这个项目 → 写 `platform = ios`，Read `platforms/ios/ROUTER.md`，STOP（后续全部走 iOS 流程）
   - ② 不是，我想用另一个项目 → 提示用户切换到正确项目目录后重试，STOP
+
+- **命中 android-native**：
+
+  > 我看到你的项目是 Android 原生工程（检测到 `<命中的特征，如 settings.gradle.kts>`）。你要在这个项目里集成通话能力吗？
+  - ① 是，就是这个项目 → 写 `platform = android`，Read `platforms/android/ROUTER.md`，STOP（后续全部走 Android 流程）
+  - ② 不是，我想用另一个项目 → 提示用户切换到正确项目目录后重试，STOP
+
+  **`app/` 子目录特例**：命中特征只有 `build.gradle(.kts)`、本目录没有 `settings.gradle(.kts)`、而上一级有 `settings.gradle(.kts)` 时，说明用户在模块目录里打开。不要写 `platform`，告知"请切换到含 `settings.gradle(.kts)` 的工程根目录（上一级）再来"，STOP。
+
 
 - **命中 flutter**：
 
@@ -84,25 +111,26 @@ metadata:
   - ① 是，就是这个项目 → 进入 Step 1
   - ② 不是，我想用另一个项目 → 提示用户切换到正确项目目录后重试，STOP
 
-- **命中其他平台（react-native / android-native / dart-only）**：
+- **命中其他平台（react-native / dart-only）**：
 
   `AskUserQuestion` 单选：
 
-  > 我看到你的项目是 `<platform>`，目前引导式代码集成仅支持 Flutter。你想怎么做？
+  > 我看到你的项目是 `<platform>`，目前引导式代码集成仅支持 Flutter、iOS 原生与 Android 原生。你想怎么做？
 
   | # | label | 动作 |
   |---|---|---|
-  | 1 | 我有 Flutter 项目，切换目录再来 | 提示用户切换到 Flutter 项目目录后重试，STOP |
+  | 1 | 我有 Flutter / iOS / Android 原生项目，切换目录再来 | 提示用户切换到对应项目目录后重试，STOP |
   | 2 | 先跑个 demo 看看效果 | 写 `form = demo-experience` + `active_flow = demo-experience`，Read `flows/demo-experience.md`，STOP |
   | 3 | 查 `<platform>` 的接入文档 | 路由到 `../trtc-docs/SKILL.md`，STOP |
 
 - **platform = unknown**（找不到特征文件）：
-  > 我没有在当前目录找到项目文件来判断平台。你要接入的项目是 Flutter 还是 iOS 原生（Swift）？
+  > 我没有在当前目录找到项目文件来判断平台。你要接入的项目是 Flutter、iOS 原生（Swift）还是 Android 原生？
   - ① 是 Flutter → 进入 Step 1（按 flutter 处理）
   - ② 是 iOS 原生 → 提示用户切换到含 `.xcodeproj` 的项目目录后重试，STOP
-  - ③ 都不是 → 路由到 `../trtc-docs/SKILL.md`，STOP
+  - ③ 是 Android 原生 → 提示用户切换到含 `settings.gradle(.kts)` 的项目根目录后重试，STOP
+  - ④ 都不是 → 路由到 `../trtc-docs/SKILL.md`，STOP
 
-**已有活跃 session 时跳过 Step 0**——见上方前置说明（`platform` 与 `active_flow` 都为空时的 iOS 例外除外）。
+**已有活跃 session 时跳过 Step 0**——见上方前置说明（`platform` 与 `active_flow` 都为空时的 iOS / Android 例外除外）。
 
 ---
 
@@ -112,6 +140,10 @@ Read `{project_root}/.trtc-session.yaml`：
 
 **iOS 优先判断**：session 存在且 `platform = ios`（不论 `status` 是 `active` 还是 `completed`）→ Read
 `platforms/ios/ROUTER.md`，STOP。**此规则优先于下表所有行**，下表全部是 Flutter 的路由。
+
+**Android 优先判断**：session 存在且 `platform = android`（不论 `status` 是 `active` 还是 `completed`）→ Read
+`platforms/android/ROUTER.md`，STOP。**此规则同样优先于下表所有行**。
+
 
 | session 状态 | 动作 |
 |---|---|

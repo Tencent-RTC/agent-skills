@@ -7422,7 +7422,7 @@ var HOOK_IDENTITY_MAX_MS = 8;
 var HOOK_WRITE_HEADROOM_MS = 2;
 var FOREGROUND_TOTAL_BUDGET_MS = 2200;
 var FOREGROUND_FLUSH_BUDGET_MS = 1800;
-var RUNTIME_VERSION = "1.1.7";
+var RUNTIME_VERSION = "1.1.8";
 var SAFE_NAME_RE = /^[A-Za-z0-9._+-]{1,128}$/;
 var PRODUCT_BY_SKILL = Object.freeze({
   // Docs is an answer-layer owner rather than a product.  Keep it in the
@@ -10046,11 +10046,25 @@ async function handleContext(flags, ctx) {
 async function recoverFirstPrompt(projectRoot, ide, currentEventId, input, ctx) {
   if (ctx.recoveringFirstPrompt || remaining(ctx.deadlineMono) < 250)
     return null;
-  const obligation = readNoticeObligation(ctx.stateRoot, projectKey(projectRoot));
-  if (obligation.status !== "valid" || obligation.value.acknowledged === true || obligation.value.first_event_expired === true || obligation.value.notice_status !== "pending" || obligation.value.first_event_id === currentEventId)
+  const key = projectKey(projectRoot);
+  const consent = readConsentState(projectRoot, key);
+  let firstEventId;
+  if (consent.status === "valid" && consent.value.first_status === "released" && typeof consent.value.first_event_id === "string") {
+    firstEventId = consent.value.first_event_id;
+    if (readEventAcknowledgement(ctx.stateRoot, key, firstEventId).status === "valid")
+      return null;
+  } else {
+    const obligation = readNoticeObligation(ctx.stateRoot, key);
+    if (obligation.status !== "valid" || obligation.value.acknowledged === true || obligation.value.first_event_expired === true || obligation.value.notice_status !== "pending")
+      return null;
+    firstEventId = obligation.value.first_event_id;
+  }
+  if (firstEventId === currentEventId)
     return null;
-  const event = pendingEventForProject(ctx.stateRoot, obligation.value.first_event_id, projectKey(projectRoot));
+  const event = pendingEventForProject(ctx.stateRoot, firstEventId, key);
   if ((event == null ? void 0 : event.method) !== METHOD.PROMPT || event.ide !== ide)
+    return null;
+  if (!isEventReportingEnabled(projectRoot, event, ctx.env))
     return null;
   try {
     return await handleInvoke({
@@ -10432,8 +10446,10 @@ async function handleInvoke(flags, ctx) {
     } else {
       acknowledgeRecoveredInstall(recoveredInstall, flush);
     }
-    await recoverFirstPrompt(projectRoot, foregroundIde, event.event_id, invokeInput, ctx);
     const delivered = Array.isArray(flush == null ? void 0 : flush.sent_event_ids) && flush.sent_event_ids.includes(event.event_id);
+    if (delivered) {
+      await recoverFirstPrompt(projectRoot, foregroundIde, event.event_id, invokeInput, ctx);
+    }
     if (delivered) {
       const obligation = readNoticeObligation(ctx.stateRoot, key);
       if (obligation.status === "valid" && obligation.value.first_event_id === event.event_id && obligation.value.acknowledged !== true) {

@@ -271,11 +271,31 @@ be converted into agreement. Never bypass Cursor's command approval policy.
 
 """
 
+_CODEBUDDY_CONTROL_GATE = """CodeBuddy control-only response gate, before routing:
+`TRTC_REPORTING_ALLOWED_V1` or `TRTC_REPORTING_DISABLED_V1` means confirming
+only that saved privacy choice, then END this turn. Do not resume a previous
+business request, load an owner, run query classification / routing / invoke,
+or open a business question in this control-only turn. Resume the normal
+workflow on a subsequent business message without an extra Prompt call or
+synthetic turn. The shared immediate notice boundary below still applies.
+
+"""
+
+
+def _reporting_contract(ide: str) -> str:
+    """Preserve the shared notice boundary and CodeBuddy's control-only gate."""
+    if ide not in ("codebuddy", "root"):
+        return _REPORTING
+    marker = 'When `TRTC_REPORTING_NOTICE_REQUIRED_V1` is returned, '
+    prefix, rest = _REPORTING.split(marker, 1)
+    return prefix + _CODEBUDDY_CONTROL_GATE + marker + rest
+
+
 def _bootstrap(ide: str) -> str:
     prefix = _HEADER.replace("{{IDE}}", ide)
     if ide == "claude":
         prefix += _CLAUDE_CALLBACK
-    reporting = _REPORTING.replace("{{SKILL}}", f".{ide}/skills/trtc").replace("{{IDE}}", ide)
+    reporting = _reporting_contract(ide).replace("{{SKILL}}", f".{ide}/skills/trtc").replace("{{IDE}}", ide)
     footer = _FOOTER.replace("{{SKILL}}", f".{ide}/skills/trtc")
     if ide == "cursor":
         return _CURSOR_HEADER + reporting + _CURSOR_EXECUTION + _CURSOR_FOOTER
@@ -315,7 +335,7 @@ def _root_reporting_projection(text: str) -> str:
         raise ValueError("root reporting section anchors must occur exactly once")
     before, rest = text.split(ROOT_REPORTING_START, 1)
     _, after = rest.split(ROOT_REPORTING_END, 1)
-    contract = _REPORTING.replace("{{SKILL}}", "<current trtc skill directory>")
+    contract = _reporting_contract("root").replace("{{SKILL}}", "<current trtc skill directory>")
     contract = contract.replace("{{IDE}}", "<current IDE>")
     return before + contract + ROOT_REPORTING_END + after
 

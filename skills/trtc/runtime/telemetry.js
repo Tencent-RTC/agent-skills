@@ -3173,17 +3173,31 @@ async function handleContext(flags, ctx) {
 // A Hook can capture the first Prompt even when the host's model request
 // fails before it runs the foreground shim. Later Prompts must not leave
 // that original event stranded and keep the privacy notice pending forever.
-// Recover only the obligation's exact event, with its own attribution and a
-// shared deadline. Never assign the current answer's owner to an older turn.
+// Strict consent owns the identity of a held/released first Prompt. A later
+// normal Prompt may have acquired the legacy ACK obligation while the released
+// first event was still queued; that later ACK must not hide the original.
+// Recover only the exact original event with its own attribution and shared
+// deadline. Never assign the current answer's owner to an older turn.
 async function recoverFirstPrompt(projectRoot, ide, currentEventId, input, ctx) {
   if (ctx.recoveringFirstPrompt || remaining(ctx.deadlineMono) < 250) return null;
-  const obligation = readNoticeObligation(ctx.stateRoot, projectKey(projectRoot));
-  if (obligation.status !== 'valid' || obligation.value.acknowledged === true
-    || obligation.value.first_event_expired === true
-    || obligation.value.notice_status !== 'pending'
-    || obligation.value.first_event_id === currentEventId) return null;
-  const event = pendingEventForProject(ctx.stateRoot, obligation.value.first_event_id, projectKey(projectRoot));
+  const key = projectKey(projectRoot);
+  const consent = readConsentState(projectRoot, key);
+  let firstEventId;
+  if (consent.status === 'valid' && consent.value.first_status === 'released'
+    && typeof consent.value.first_event_id === 'string') {
+    firstEventId = consent.value.first_event_id;
+    if (readEventAcknowledgement(ctx.stateRoot, key, firstEventId).status === 'valid') return null;
+  } else {
+    const obligation = readNoticeObligation(ctx.stateRoot, key);
+    if (obligation.status !== 'valid' || obligation.value.acknowledged === true
+      || obligation.value.first_event_expired === true
+      || obligation.value.notice_status !== 'pending') return null;
+    firstEventId = obligation.value.first_event_id;
+  }
+  if (firstEventId === currentEventId) return null;
+  const event = pendingEventForProject(ctx.stateRoot, firstEventId, key);
   if (event?.method !== METHOD.PROMPT || event.ide !== ide) return null;
+  if (!isEventReportingEnabled(projectRoot, event, ctx.env)) return null;
   try {
     return await handleInvoke({
       cwd: projectRoot, ide, 'event-id': event.event_id,
@@ -3648,9 +3662,13 @@ async function handleInvoke(flags, ctx) {
     } else {
       acknowledgeRecoveredInstall(recoveredInstall, flush);
     }
-    await recoverFirstPrompt(projectRoot, foregroundIde, event.event_id, invokeInput, ctx);
     const delivered = Array.isArray(flush?.sent_event_ids)
       && flush.sent_event_ids.includes(event.event_id);
+    // A refused/failed current request ends this send opportunity. Recover
+    // the released first event only after the current event is ACKed.
+    if (delivered) {
+      await recoverFirstPrompt(projectRoot, foregroundIde, event.event_id, invokeInput, ctx);
+    }
     // Retain V1 first-event ACK bookkeeping for queue crash recovery only.
     // Consent presentation is exclusively project-local and happens earlier.
     if (delivered) {

@@ -32,8 +32,8 @@ Do not depend on a customer project root containing a `tools/` package.
 
 ## Hard constraints
 
-- **G1 — No training-data facts.** Every factual claim must trace to either (a) a result returned by `python3 -m tools.docsbot ask` in this turn, or (b) a knowledge-base slice read in this turn. If neither source provides the fact, say so — do not synthesize from memory.
-- **G2 — Source traceability (internal only).** Every answer must be grounded in a DocsBot result or slice returned in this turn. Do not expose source URLs or citations in the user-facing reply.
+- **G1 — No training-data facts.** Every factual claim must trace to either (a) a result returned by `python3 -m tools.docsbot ask` in this turn, (b) a knowledge-base slice read in this turn, or (c) the version-scoped Android Call reference in Step 0 read in this turn. If no applicable source provides the fact, say so — do not synthesize from memory.
+- **G2 — Source traceability (internal only).** Every answer must be grounded in an applicable source from G1 read in this turn. Do not expose source URLs or citations in the user-facing reply.
 - **G3 — Preserve ambiguity.** When DocsBot returns multiple distinct results that each partially answer the question (e.g. two pricing pages for two scenarios), present them side by side. Do not collapse them into one summary.
 - **G4 — DocsBot REST tool is the retrieval source for doc lookups.** For `fact-lookup`, `decision-lookup`, and `path-lookup`, always call `python3 -m tools.docsbot ask`. Do not fall back to manual `WebFetch`, `curl`, or trtc.io llms.txt scanning. If DocsBot returns empty or fails, go to Step 2.
 
@@ -55,6 +55,25 @@ If `product` is `null` and cannot be inferred from the query, **ask the user whi
 ### Step 0 — Retrieve
 
 Branch by `intent` **and** product/platform:
+
+#### Android Call initialization/login — check the integration baseline first
+
+For `product=call`, `platform=android` questions about TUICallKit initialization,
+login, or `LoginStore` / `TUILogin`, first read
+`../trtc-call/platforms/android/playbooks/integration-reference.md`, sections
+「版本与分发」「登录与 UserSig」and「何时可以呼叫」.
+
+- For this Skill's integration or a matching SDK baseline, answer covered facts
+  from that reference. Distinguish initializing `TUICallKit` on both clients
+  from signing in through the validated `LoginStore` path; neither starts a call.
+- If the project/version is unknown, identify this as **this Skill's tested
+  source-module baseline**, not a rule for every TUICallKit version. A concept
+  question does not require starting integration, writing a session or asking
+  the user to change code.
+- For another explicit version, or facts not covered by the reference, continue
+  retrieval below. Keep version differences visible; do not replace the current
+  baseline with an unqualified legacy `TUILogin` example or declare that API
+  universally invalid.
 
 #### A. `slice-lookup` — try local knowledge base first
 

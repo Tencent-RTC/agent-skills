@@ -1340,7 +1340,7 @@ def main(argv: list[str] | None = None) -> int:
                         "--framework", "unknown",
                         "--skip-install-recovery",
                     ]
-                    if prompt_ide != "codex":
+                    if (prompt_ide or foreground_ide) != "codex":
                         # Non-Codex hosts attribute at the final owner invoke,
                         # which runs after this foreground entry. Defer the
                         # send so the event is still attributable then. Codex

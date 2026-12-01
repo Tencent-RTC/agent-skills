@@ -14,7 +14,7 @@ description: >
   trtc-push. SDK logs: /sdk-log、SDK 日志排障、客户端日志、日志分析、黑屏、无声、掉线;
   use manual log workflow.
 metadata:
-  version: 1.1.7
+  version: 1.1.8
 ---
 
 # TRTC Integration Assistant
@@ -29,7 +29,7 @@ metadata:
 5. 以上 AI 场景都未命中、但有 Conversational AI / voice agent 接入意图（用户未指明场景）时，路由到 `trtc-voice-ai-starter/SKILL.md`（owner name：`trtc-voice-ai-starter`）。
 6. 检测是否为 TIMPush / 离线推送场景，是则路由到 `trtc-push/SKILL.md`。
 7. 用共享工具识别 product / intent，路由到正确 owner：`trtc-conference/SKILL.md`、`trtc-chat/SKILL.md`、`trtc-chat-android/SKILL.md`、`trtc-chat-ios/SKILL.md`、`trtc-chat-ohos/SKILL.md`、`trtc-chat/docs/SKILL.md`、`trtc-call/SKILL.md` 或 `trtc-docs/SKILL.md`。
-8. Call guided integration：`product = call` 且 `platform ∈ {flutter, ios}` 时路由到 `trtc-call/SKILL.md`（iOS 由 call skill 内部转交 `platforms/ios/ROUTER.md`）。
+8. Call guided integration：`product = call` 且 `platform ∈ {flutter, ios, android}` 时路由到 `trtc-call/SKILL.md`（iOS / Android 由 call skill 内部转交 `platforms/ios/ROUTER.md` / `platforms/android/ROUTER.md`）。
 9. 对显式日志请求和文档无法解决的运行时症状，路由到 `trtc-sdk-log-analysis/SKILL.md`；1.0 只做路径指引、用户提供和离线分析。
 
 ## Hard Boundary
@@ -57,10 +57,10 @@ metadata:
   >  - Codex：`<project>/.codex/skills/trtc/`
   >
   > **不要硬编码 `.claude/` 前缀**——根据当前 IDE 选择正确路径。如果无法确定，用 `find` 回退定位包含 `skills/trtc/SKILL.md` 的技能根目录。
-- 当前 guided integration 支持 `(conference, web)`、`(chat, web)`、`(chat, android)`、`(chat, ios)`、`(chat, ohos)`、`(call, flutter)` 与 `(call, ios)`；
+- 当前 guided integration 支持 `(conference, web)`、`(chat, web)`、`(chat, android)`、`(chat, ios)`、`(chat, ohos)`、`(call, flutter)`、`(call, ios)` 与 `(call, android)`；
   TIMPush 由 `trtc-push` 的独立流程承接。
 - 除 TIMPush 外的其他产品若用户要”接入 / 搭建 / 加功能 / 逐步带我做”，明确告知当前
-  仅支持 Conference Web / Chat Web / Chat Android / Chat iOS（UIKit）/ Chat HarmonyOS（ArkTS）/ Call Flutter / Call iOS 的引导式集成，并导向文档查询路径。
+  仅支持 Conference Web / Chat Web / Chat Android / Chat iOS（UIKit）/ Chat HarmonyOS（ArkTS）/ Call Flutter / Call iOS / Call Android 的引导式集成，并导向文档查询路径。
 
 **交接与终止契约**：以下路由命中后的 STOP 只结束 dispatcher 的继续匹配；Read 目标 Skill / flow 后，由当前 Agent 按 owner 继续完成任务，不得把交接当作整轮回答结束。业务工作完成后仍执行 §-1 的共享最终 owner `invoke`；隐私标记是例外：按 §-1 在交接前原文展示并结束当前回合等待回复，不能接着执行业务；选择保存后恢复原任务，同轮不重复。若本轮没有实际执行 owner（例如控制回复、需要用户补充或已说明不支持），则直接结束当前回合，不虚构 owner `invoke`。命中以下分支后，不再执行后续 Root 路由：
 - 已路由到 `trtc-ai-service/SKILL.md`
@@ -160,6 +160,14 @@ the directory prefix. Empty/invalid stdin must be re-serialized and retried
 once; do not claim a failed retry was reported. `awaiting_consent` means local
 capture only, never a successful upload. The one retry belongs to the same
 entry attempt across Host, Root and owners; a handoff never resets it.
+
+CodeBuddy control-only response gate, before routing:
+`TRTC_REPORTING_ALLOWED_V1` or `TRTC_REPORTING_DISABLED_V1` means confirming
+only that saved privacy choice, then END this turn. Do not resume a previous
+business request, load an owner, run query classification / routing / invoke,
+or open a business question in this control-only turn. Resume the normal
+workflow on a subsequent business message without an extra Prompt call or
+synthetic turn. The shared immediate notice boundary below still applies.
 
 When `TRTC_REPORTING_NOTICE_REQUIRED_V1` is returned, display the exact
 locale-matched fixed notice in your next FINAL response, then END THE TURN
@@ -277,7 +285,7 @@ Chat session 已知 `platform` 时以平台为准，仅平台缺失 / `unknown` 
   - 若 `product = chat` 且（`platform = android`，或平台缺失 / `unknown` 且 `active_domain_skill = trtc-chat-android`），立即路由到 `../trtc-chat-android/SKILL.md` 恢复 flow。
   - 若 `product = chat` 或 `active_domain_skill = trtc-chat`，立即路由到 `../trtc-chat/SKILL.md` 恢复 flow。
   - 若 `product = call`，立即路由到 `../trtc-call/SKILL.md` 恢复 flow。
-  - 若是其他 product，告知当前只有 Conference Web / Chat Web / Chat Android / Chat iOS（UIKit）/ Chat HarmonyOS（ArkTS）/ Call Flutter / Call iOS 支持恢复式 guided integration；若用户是在问事实/错误码/API，再改走 `../trtc-docs/SKILL.md`。
+  - 若是其他 product，告知当前只有 Conference Web / Chat Web / Chat Android / Chat iOS（UIKit）/ Chat HarmonyOS（ArkTS）/ Call Flutter / Call iOS / Call Android 支持恢复式 guided integration；若用户是在问事实/错误码/API，再改走 `../trtc-docs/SKILL.md`。
   - STOP。
 - 若 `status = completed`：
   - 若 `product = conference`，仍路由到 `../trtc-conference/SKILL.md`，由 conference skill 决定是加功能还是重开。
@@ -498,7 +506,7 @@ Chat HarmonyOS 本轮未命中短路条件时，先执行下方收集流程；�
 - 若 `(product, platform) == (chat, ohos)`：路由到 `../trtc-chat-ohos/SKILL.md`
 - 若 `product == call`：路由到 `../trtc-call/SKILL.md`（平台兼容性检查由 call skill 内部完成）
 - 否则：
-  - 明确告知当前 guided integration 仅支持 Conference Web / Chat Web / Chat Android / Chat iOS（UIKit）/ Chat HarmonyOS（ArkTS）/ Call Flutter / Call iOS
+  - 明确告知当前 guided integration 仅支持 Conference Web / Chat Web / Chat Android / Chat iOS（UIKit）/ Chat HarmonyOS（ArkTS）/ Call Flutter / Call iOS / Call Android
   - 如果用户只是想了解做法，改走 `../trtc-docs/SKILL.md` 或 Chat IM 咨询走 `../trtc-chat/docs/SKILL.md`
   - 不要假装还有旧的 cross-cutting onboarding skill 可以承接其它产品
 
@@ -544,7 +552,7 @@ Host Bootstrap、Root 和 owner 由当前 Agent 共享 §-1 的一次前台入�
 | domain skill | Chat iOS UIKit integration / source customization | `../trtc-chat-ios/SKILL.md` |
 | domain skill | Chat HarmonyOS NEXT / OpenHarmony integration (ArkTS) | `../trtc-chat-ohos/SKILL.md` |
 | domain skill | Chat IM docs (Path D) | `../trtc-chat/docs/SKILL.md` |
-| domain skill | **Call Flutter / iOS guided integration** | **`../trtc-call/SKILL.md`** |
+| domain skill | **Call Flutter / iOS / Android guided integration** | **`../trtc-call/SKILL.md`** |
 | domain flow | Conference Web troubleshoot (symptom) | `../trtc-conference/flows/troubleshoot.md` |
 | domain skill | AI customer service / 智能客服 | `../trtc-ai-service/SKILL.md` |
 | domain skill | AI realtime interpreter / 实时翻译 | `../trtc-ai-realtime-interpreter/SKILL.md` |
@@ -565,7 +573,7 @@ Host Bootstrap、Root 和 owner 由当前 Agent 共享 §-1 的一次前台入�
 2. Root never routes to removed legacy shared skills; use the domain skills listed above,
    `trtc-docs`, and shared `python3 -m tools.*` commands only.
 3. Root never exposes internal terms like apply gate / execution_queue / domain skill to end users.
-4. For code-generation intent, Conference Web, Chat Web, Chat Android, Chat iOS (UIKit), Chat HarmonyOS (ArkTS), Call Flutter, and Call iOS may proceed into guided integration.
+4. For code-generation intent, Conference Web, Chat Web, Chat Android, Chat iOS (UIKit), Chat HarmonyOS (ArkTS), Call Flutter, Call iOS, and Call Android may proceed into guided integration.
 5. For all other products, do not fabricate unfinished product flows.
 6. Active chat integration errors/symptoms stay with their platform owner: Web uses `trtc-chat/SKILL.md` Path C; Android / iOS / HarmonyOS use their owner troubleshooting references, not the generic docs path.
 7. Never Read `trtc-chat/SKILL.md` or `trtc-chat-android/SKILL.md` or `trtc-chat-ios/SKILL.md` or `trtc-chat-ohos/SKILL.md` or `trtc-chat/docs/SKILL.md` as the first skill in a turn — always start from this file (`trtc/SKILL.md`) so the Host reporting boundary and routing run first. Domain skills are routed owners, not parallel dispatchers.

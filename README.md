@@ -68,13 +68,22 @@ Supported TRTC capabilities and scenarios include **video conferencing**, **audi
 | **Conversational AI: Realtime Interpreter** | Web | Realtime translation, multilingual meeting interpretation, bilingual subtitles, transcription, and meeting fanout | • *"Build a real-time AI interpreter with TRTC"*<br>• *"Add real-time translation to my meeting room"*<br>• *"Show bilingual subtitles during a video conference"* |
 | **Chat** | Web (Vue 3) / Android (View / Compose) / iOS (UIKit) / HarmonyOS NEXT (ArkTS) | Chat integration, messages, conversations, contacts, groups, customization, and troubleshooting; iOS TUIChatKit source customization | • *"Add chat to my Vue 3 app"*<br>• *"Integrate TUIChatKit into my Android app"*<br>• *"Add chat to my iOS UIKit app"*<br>• *"Customize an iOS TUIChatKit message cell"*<br>• *"Add chat to my HarmonyOS NEXT app"* |
 | **Push** | Android / iOS / Flutter / UniApp | TIMPush setup, vendor channels, APNs, badges, server APIs, console limit checks, and troubleshooting | • *"Help me integrate TIMPush into my Android app"*<br>• *"Set up APNs offline push for my iOS app"*<br>• *"Configure vendor push channels for my Flutter app"*<br>• *"Add unread-message badges to push notifications"*<br>• *"`registerPush` failed with error 800006"* |
-| **Call** | Flutter | Demo experience, 1-on-1 and group audio/video calls, embedding calls into an existing app, feature extension, and troubleshooting | • *"Let me try the Flutter calling demo"*<br>• *"Add 1-on-1 video calling to my Flutter app"*<br>• *"Add group audio calls to my existing app"*<br>• *"The incoming call screen is not appearing"* |
+| **Call** | Flutter / iOS / Android | Flutter: demo setup, 1-on-1 and group calls, integration, and feature extensions. Native iOS and Android: basic foreground audio/video calling in an existing app | • *"Let me try the Flutter calling demo"*<br>• *"Add video calling to my iOS app"*<br>• *"Integrate voice and video calls into my Android app"*<br>• *"The incoming call screen is not appearing"* |
 | **Live** | Coming soon | Guided integration is not yet available | • *"Show me the documentation for audience co-hosting"*<br>• *"What live-streaming capabilities does Tencent RTC provide?"* |
 | **RTC Engine** | Coming soon | Guided integration is not yet available | • *"How do I publish and subscribe to audio and video tracks?"*<br>• *"Show me the RTC Engine room-management documentation"* |
 
 The iOS Chat skill targets UIKit-based TUIChatKit, including SwiftUI apps that embed its UIKit controllers. It does not cover the separate SwiftUI kit or legacy TUIKit.
 
 HarmonyOS Chat targets HarmonyOS NEXT / OpenHarmony ArkTS projects and uses the `trtc-chat-ohos` skill; it does not reuse Android APIs.
+
+### Native Call integration
+
+- **iOS (Swift / CocoaPods)**: add basic audio and video calling to an existing app.
+- **Android (Kotlin / Java; Gradle Kotlin DSL / Groovy)**: inspect an existing app, import the official TUICallKit source modules, and configure dependencies, permissions, login, and user-triggered calling. The Agent handles the source import; you can customize the imported components as needed.
+
+For Android, open the project root containing `settings.gradle` or `settings.gradle.kts`, install the skills, and ask: *"Add voice and video calling to my existing Android app."* Custom ringtone setup is also available on request.
+
+Native guided setup covers foreground calling. Background, locked-screen, and terminated-app incoming calls, offline push, and automatic login recovery are outside this setup flow. Advanced Flutter flows are not available on every platform.
 
 Documentation lookup, error-code search, pricing questions, and product-limit questions are available across all Tencent RTC products, even when guided integration is not yet supported.
 

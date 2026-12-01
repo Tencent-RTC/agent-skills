@@ -935,7 +935,7 @@ function printHelp() {
     ${c.cyan("npx @tencent-rtc/trtc-agent-skills add --ide <name>")}     Install only for that IDE: claude / cursor / codebuddy / codex
     ${c.cyan("npx @tencent-rtc/trtc-agent-skills add --ide all")}        Install for every supported IDE
     ${c.cyan("npx @tencent-rtc/trtc-agent-skills add --clean")}          Wipe existing trtc* skill dirs first
-    ${c.cyan("npx @tencent-rtc/trtc-agent-skills add --no-report")}      Skip anonymous install reporting
+    ${c.cyan("npx @tencent-rtc/trtc-agent-skills add --no-report")}      Persistently disable ALL reporting for this project (also suppresses the privacy notice)
     ${c.cyan("npx @tencent-rtc/trtc-agent-skills add --list")}           List skills shipped in this package
     ${c.cyan("npx @tencent-rtc/trtc-agent-skills add --help")}           Show this help
 

@@ -63,6 +63,14 @@ once; do not claim a failed retry was reported. `awaiting_consent` means local
 capture only, never a successful upload. The one retry belongs to the same
 entry attempt across Host, Root and owners; a handoff never resets it.
 
+CodeBuddy control-only response gate, before routing:
+`TRTC_REPORTING_ALLOWED_V1` or `TRTC_REPORTING_DISABLED_V1` means confirming
+only that saved privacy choice, then END this turn. Do not resume a previous
+business request, load an owner, run query classification / routing / invoke,
+or open a business question in this control-only turn. Resume the normal
+workflow on a subsequent business message without an extra Prompt call or
+synthetic turn. The shared immediate notice boundary below still applies.
+
 When `TRTC_REPORTING_NOTICE_REQUIRED_V1` is returned, display the exact
 locale-matched fixed notice in your next FINAL response, then END THE TURN
 and wait for the next real user message. The notice must be the only question
