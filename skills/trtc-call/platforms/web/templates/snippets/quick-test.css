@@ -1,0 +1,38 @@
+.trtc-quick-test {
+  box-sizing: border-box;
+  width: min(100%, 28rem);
+  margin: 2rem auto;
+  padding: clamp(16px, 5vw, 28px);
+  color: #172b46;
+  background: white;
+  border: 1px solid #dce4ef;
+  border-radius: 18px;
+  box-shadow: 0 10px 36px #183e7410;
+  font: 15px/1.6 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+.trtc-quick-test h2 { margin: 0 0 16px; font-size: 21px; color: inherit; }
+.trtc-quick-test [role=note] { background: #fff6dd; color: #754900; padding: 10px 12px; border-radius: 9px; font-size: 14px; }
+.trtc-quick-test fieldset { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; min-width: 0; padding: 0; margin: 0; border: 0; }
+.trtc-quick-test fieldset > :is(p, input, .test-account, button:last-of-type:nth-of-type(odd)) { grid-column: 1 / -1; }
+.trtc-quick-test fieldset p { margin: 8px 0 0; font-size: 14px; color: #465b75; }
+.trtc-quick-test :is(button, input) { min-width: 0; box-sizing: border-box; min-height: 44px; font: inherit; border-radius: 9px; padding: 8px 12px; }
+.trtc-quick-test input { width: 100%; color: inherit; background: white; border: 1px solid #a4b4cc; margin-bottom: 6px; }
+.trtc-quick-test button { border: 0; background: #1557c1; color: white; cursor: pointer; }
+.trtc-quick-test .test-account > div + button { color: #164990; background: #edf4ff; }
+.trtc-quick-test button:hover { filter: brightness(.94); }
+.trtc-quick-test :focus-visible { outline: 3px solid #3877dc; outline-offset: 2px; }
+.trtc-quick-test button:disabled { opacity: .6; cursor: wait; }
+.trtc-quick-test output:not(:empty) { grid-column: 1 / -1; display: block; margin-top: 12px; color: #aa2434; }
+.trtc-quick-test .test-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.trtc-quick-test .test-heading h2 { margin: 0; }
+.trtc-quick-test .test-account { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.trtc-quick-test .test-account > div { min-width: 0; }
+.trtc-quick-test .test-account small { display: block; color: #465b75; font: 14px/1.5 monospace; }
+.trtc-quick-test .test-account button { flex-shrink: 0; }
+.trtc-quick-test .test-account button:only-child { width: 100%; }
+.trtc-language { position: relative; display: inline-flex; align-items: center; gap: 10px; flex: none; min-height: 40px; padding: 0 13px; border: 1px solid #cbd9ed; border-radius: 9px; background: #f6f9ff; color: #214e91; font: 600 14px/1.4 system-ui, sans-serif; }
+.trtc-language::after { content: ''; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: translateY(-2px) rotate(45deg); }
+.trtc-language:hover { background: #eaf1ff; }
+.trtc-language:focus-within { outline: 2px solid #306ac4; outline-offset: 2px; }
+.trtc-language select { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; font: inherit; }

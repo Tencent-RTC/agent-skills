@@ -2,21 +2,23 @@
 name: trtc-call
 description: >
   Guides users through integrating TRTC Call (TUICallKit) into a Flutter app, a
-  native iOS (Swift, CocoaPods) app, or a native Android (Kotlin / Java, Gradle) app —
+  native iOS (Swift, CocoaPods) app, a Web app (Vue 3 / React 18), or a native Android (Kotlin / Java, Gradle) app —
   1v1 audio/video call, group call, or embedding
   a call button into an existing IM chat page. Use when the user wants to add
-  real-time calling to a Flutter, native iOS or native Android app — "接入通话", "1v1 音视频",
+  real-time calling to a Flutter, native iOS, Web or native Android app — "接入通话", "1v1 音视频",
   "视频通话", "语音通话", "TUICallKit", "拨号",
   "呼叫", "来电", "客服外呼", "IM 聊天页加通话按钮", "integrate call",
   "add calling", "video call", "voice call", "ringing", "callkit".
 metadata:
-  version: 1.1.8
+  version: 1.1.9
 ---
 
 # trtc-call — Call 集成域 dispatcher
 
-**调用入口**：本文件由 `trtc/SKILL.md` 在 `product = call` 时 Read。支持 Flutter、iOS 原生（Swift）与 Android 原生；
+**调用入口**：本文件由 `trtc/SKILL.md` 在 `product = call` 时 Read。支持 Flutter、iOS 原生（Swift）、Android 原生与 Web（Vue 3 / React 18）；
 其他平台走 `trtc-docs`。
+
+**Web**：仅体验官方 Call Web Demo 时，在 Step 0 前直接读 [Web 路由](platforms/web/ROUTER.md) 的官方 Demo 分支，不依赖宿主类型。业务接入时，独立一对一和多人音视频均转 `platforms/web/ROUTER.md`。Vue 2、React 19、Web 聊天页联动目前只提供文档指引。
 
 **iOS 原生**：Step 0 命中 iOS 原生工程、或 Step 1 读到 session `platform = ios` 时，改读
 `platforms/ios/ROUTER.md`，后续流程全部以 `platforms/ios/` 下的文件为准，**不得使用本目录下 Flutter 的
@@ -48,7 +50,8 @@ CodeBuddy 例外：本轮存在 `NOTICE_REQUIRED` 时，遵循 Root 的 question
 
 **前置**：先读 `{project_root}/.trtc-session.yaml`。若 `status = active` → 跳过 Step 0，直接进 Step 1。
 
-**例外（只针对 iOS 与 Android，其余情况行为不变）**：session 是 `active`，但 `platform` 与 `active_flow` 都为空（根分发器刚收集完 SDKAppID、还没进入任何 flow）时，**不跳过** Step 0，照常扫描。扫描结果：
+**例外（针对 Web、iOS 与 Android，其余情况行为不变）**：session 是 `active`，但 `platform` 与 `active_flow` 都为空（根分发器刚收集完 SDKAppID、还没进入任何 flow）时，**不跳过** Step 0，照常扫描。扫描结果：
+- 命中 Web 候选 → 按下方 Web 分支探测，保留已收集信息。
 - 命中 `ios-native` / `flutter-ios-subdir` → 按下面对应分支处理（写 `platform = ios` 时保留已有 `sdkappid`，不要 reset）。
 - 命中 `android-native` / `flutter-android-subdir` → 按下面对应分支处理（写 `platform = android` 时保留已有 `sdkappid`，不要 reset）。
 - 命中 `flutter`，或 `react-native` / `dart-only` / `unknown` → 回到原行为：视为已有活跃 session，**跳过 Step 0 的确认提问**，直接进 Step 1（Flutter 不会多弹一次"是否集成通话"）。
@@ -66,6 +69,7 @@ CodeBuddy 例外：本轮存在 `NOTICE_REQUIRED` 时，遵循 Root 的 question
 | `build.gradle` / `build.gradle.kts` / `settings.gradle` / `settings.gradle.kts` 存在（无 pubspec.yaml，且不满足上一行） | `android-native` ✅ 支持（Kotlin / Java，Gradle） |
 | 无 pubspec.yaml，但 `Flutter/Generated.xcconfig` 存在，或 `Podfile`（忽略注释行）含 `flutter_install_all_ios_pods` | `flutter-ios-subdir`（Flutter 项目的 `ios/` 子目录，**必须排在下一行之前**） |
 | `.xcodeproj` / `Podfile` 存在（无 pubspec.yaml） | `ios-native` ✅ 支持（Swift / CocoaPods） |
+| 独立前端项目或含前端子应用的工作区（不能仅凭 web/ 目录判断） | Web 候选 |
 | 以上均未命中 | `unknown` |
 
 > `flutter-android-subdir` 的三个判据任一项满足即判为 Flutter 子目录：① 上级 `pubspec.yaml` 最可靠（不依赖 `flutter pub get` 是否跑过）；② `local.properties` 在刚克隆、未生成时可能还没有；③ gradle 文件含 `flutter` 字样（`android/app/build.gradle(.kts)` 通常含，所以用户在 `app/` 里打开也能命中）。宁可把原生工程误挡成「请切换目录」，也不能把 Flutter 用户带进原生流程。
@@ -77,6 +81,8 @@ CodeBuddy 例外：本轮存在 `NOTICE_REQUIRED` 时，遵循 Root 的 question
 - **命中 flutter-ios-subdir**：不写 session、不进入任何流程，直接告知并 STOP：
 
   > 我看到当前打开的是 Flutter 项目的 `ios` 子目录（检测到 `<命中的特征>`）。Flutter 项目的通话集成要把项目路径切换到 Flutter 项目根目录（含 `pubspec.yaml` 的那一层），不能在 `ios` 子目录里按原生 iOS 接入。请切换项目路径后再来找我。
+
+- **Web 候选**：Read `platforms/web/ROUTER.md`，先只读探测，确认后仅进入 Web 流程，STOP。用户明确指定子应用时从该路径探测。
 
 - **命中 flutter-android-subdir**：不写 session、不进入任何流程，直接告知并 STOP：
 
@@ -115,28 +121,31 @@ CodeBuddy 例外：本轮存在 `NOTICE_REQUIRED` 时，遵循 Root 的 question
 
   `AskUserQuestion` 单选：
 
-  > 我看到你的项目是 `<platform>`，目前引导式代码集成仅支持 Flutter、iOS 原生与 Android 原生。你想怎么做？
+  > 我看到你的项目是 `<platform>`，目前引导式代码集成仅支持 Flutter、iOS 原生、Android 原生与 Web（Vue 3 / React 18）。你想怎么做？
 
   | # | label | 动作 |
   |---|---|---|
-  | 1 | 我有 Flutter / iOS / Android 原生项目，切换目录再来 | 提示用户切换到对应项目目录后重试，STOP |
+  | 1 | 我有 Flutter / iOS / Android 原生或 Web 项目，切换目录再来 | 提示用户切换到对应项目目录后重试，STOP |
   | 2 | 先跑个 demo 看看效果 | 写 `form = demo-experience` + `active_flow = demo-experience`，Read `flows/demo-experience.md`，STOP |
   | 3 | 查 `<platform>` 的接入文档 | 路由到 `../trtc-docs/SKILL.md`，STOP |
 
 - **platform = unknown**（找不到特征文件）：
-  > 我没有在当前目录找到项目文件来判断平台。你要接入的项目是 Flutter、iOS 原生（Swift）还是 Android 原生？
+  > 我没有在当前目录找到项目文件来判断平台。你要接入的项目是 Flutter、iOS 原生（Swift）、Android 原生还是 Web？
   - ① 是 Flutter → 进入 Step 1（按 flutter 处理）
   - ② 是 iOS 原生 → 提示用户切换到含 `.xcodeproj` 的项目目录后重试，STOP
   - ③ 是 Android 原生 → 提示用户切换到含 `settings.gradle(.kts)` 的项目根目录后重试，STOP
-  - ④ 都不是 → 路由到 `../trtc-docs/SKILL.md`，STOP
+  - ④ Web → 确认子应用目录，Read `platforms/web/ROUTER.md`，STOP
+  - ⑤ 都不是 → 路由到 `../trtc-docs/SKILL.md`，STOP
 
-**已有活跃 session 时跳过 Step 0**——见上方前置说明（`platform` 与 `active_flow` 都为空时的 iOS / Android 例外除外）。
+**已有活跃 session 时跳过 Step 0**——见上方前置说明（`platform` 与 `active_flow` 都为空时的 Web / iOS / Android 例外除外）。
 
 ---
 
 ## Step 1 — 读 session 分派
 
 Read `{project_root}/.trtc-session.yaml`：
+
+**Web 优先判断**：Call session 的 `platform = web` 时 Read `platforms/web/ROUTER.md`，STOP，不进入 Flutter 分支。
 
 **iOS 优先判断**：session 存在且 `platform = ios`（不论 `status` 是 `active` 还是 `completed`）→ Read
 `platforms/ios/ROUTER.md`，STOP。**此规则优先于下表所有行**，下表全部是 Flutter 的路由。

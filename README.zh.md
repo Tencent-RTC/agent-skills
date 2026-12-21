@@ -33,6 +33,8 @@ npx -y @tencent-rtc/trtc-agent-skills@latest add --ide cursor
 npx -y @tencent-rtc/trtc-agent-skills@latest add --clean
 ```
 
+> **在 IDE 中使用 Skill 前**，请在安装或更新后开启新会话。如果 IDE 要求授权，请先检查项目 Hooks，并确认信任或启用，Hooks 才能运行。
+
 ### SDK 日志排障（1.0）
 
 直接描述问题即可，Agent 识别为 SDK 日志排障后会自动调用；如需手动明确触发，可在 Cursor、Claude Code 或 CodeBuddy 输入 `/sdk-log`，在 Codex 输入 `$trtc-sdk-log-analysis`。
@@ -68,7 +70,7 @@ npx -y @tencent-rtc/trtc-agent-skills@latest add --clean
 | **Conversational AI：AI 实时翻译** | Web | 实时翻译、多语言会议口译、双语字幕、转写和会议扇出 | • *"使用 TRTC 构建一个 AI 实时翻译助手"*<br>• *"为我的会议室添加实时翻译"*<br>• *"在视频会议中显示双语字幕"* |
 | **Chat** | Web（Vue 3）/ Android（View / Compose）/ iOS（UIKit）/ HarmonyOS NEXT（ArkTS） | Chat 集成、消息、会话、联系人、群组、定制和排障；支持 iOS TUIChatKit 源码定制 | • *"给我的 Vue 3 应用接入聊天"*<br>• *"在 Android 应用中接入 TUIChatKit"*<br>• *"给 iOS UIKit 应用添加聊天"*<br>• *"修改 iOS TUIChatKit 的消息气泡"*<br>• *"给鸿蒙 ArkTS 应用接入聊天"* |
 | **Push** | Android / iOS / Flutter / UniApp | TIMPush 配置、厂商通道、APNs、角标、服务端 API、控制台限制检查和问题排查 | • *"帮我在 Android 应用中集成 TIMPush"*<br>• *"为 iOS 应用配置 APNs 离线推送"*<br>• *"为 Flutter 应用配置厂商推送通道"*<br>• *"为推送通知添加未读消息角标"*<br>• *"`registerPush` 失败，错误码为 800006"* |
-| **Call** | Flutter / iOS / Android | Flutter：Demo 体验、1v1 和群组通话、现有应用集成及功能扩展。原生 iOS / Android：在现有应用中接入前台基础语音和视频通话 | • *"我想体验 Flutter 通话 Demo"*<br>• *"给 iOS 应用接入视频通话"*<br>• *"给 Android 应用接入语音和视频通话"*<br>• *"来电页面没有显示"* |
+| **Call** | Flutter / iOS / Android / Web | Web（Vue 3 / React 18）：独立单人和多人音视频通话接入。Flutter：Demo 体验、1v1 和群组通话、现有应用集成及功能扩展。原生 iOS / Android：在现有应用中接入前台基础语音和视频通话 | • *"我想体验 Flutter 通话 Demo"*<br>• *"给 iOS 应用接入视频通话"*<br>• *"给 Android 应用接入语音和视频通话"*<br>• *"来电页面没有显示"* |
 | **Live** | 即将支持 | 暂不提供引导式集成 | • *"查看观众连麦的相关文档"*<br>• *"Tencent RTC 提供哪些直播能力？"* |
 | **RTC Engine** | 即将支持 | 暂不提供引导式集成 | • *"如何发布和订阅音视频流？"*<br>• *"查看 RTC Engine 房间管理文档"* |
 
