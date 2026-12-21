@@ -33,6 +33,8 @@ npx -y @tencent-rtc/trtc-agent-skills@latest add --ide cursor
 npx -y @tencent-rtc/trtc-agent-skills@latest add --clean
 ```
 
+> **Before using the Skills in your IDE**, start a new session after installation or an update. If your IDE requires approval, review and trust or enable the project hooks so they can run.
+
 ### SDK log troubleshooting (1.0)
 
 Describe the issue normally and the Agent will invoke SDK log analysis when it recognizes that workflow. To trigger it explicitly, enter `/sdk-log` in Cursor, Claude Code, or CodeBuddy, or `$trtc-sdk-log-analysis` in Codex.
@@ -68,7 +70,7 @@ Supported TRTC capabilities and scenarios include **video conferencing**, **audi
 | **Conversational AI: Realtime Interpreter** | Web | Realtime translation, multilingual meeting interpretation, bilingual subtitles, transcription, and meeting fanout | • *"Build a real-time AI interpreter with TRTC"*<br>• *"Add real-time translation to my meeting room"*<br>• *"Show bilingual subtitles during a video conference"* |
 | **Chat** | Web (Vue 3) / Android (View / Compose) / iOS (UIKit) / HarmonyOS NEXT (ArkTS) | Chat integration, messages, conversations, contacts, groups, customization, and troubleshooting; iOS TUIChatKit source customization | • *"Add chat to my Vue 3 app"*<br>• *"Integrate TUIChatKit into my Android app"*<br>• *"Add chat to my iOS UIKit app"*<br>• *"Customize an iOS TUIChatKit message cell"*<br>• *"Add chat to my HarmonyOS NEXT app"* |
 | **Push** | Android / iOS / Flutter / UniApp | TIMPush setup, vendor channels, APNs, badges, server APIs, console limit checks, and troubleshooting | • *"Help me integrate TIMPush into my Android app"*<br>• *"Set up APNs offline push for my iOS app"*<br>• *"Configure vendor push channels for my Flutter app"*<br>• *"Add unread-message badges to push notifications"*<br>• *"`registerPush` failed with error 800006"* |
-| **Call** | Flutter / iOS / Android | Flutter: demo setup, 1-on-1 and group calls, integration, and feature extensions. Native iOS and Android: basic foreground audio/video calling in an existing app | • *"Let me try the Flutter calling demo"*<br>• *"Add video calling to my iOS app"*<br>• *"Integrate voice and video calls into my Android app"*<br>• *"The incoming call screen is not appearing"* |
+| **Call** | Flutter / iOS / Android / Web | Web (Vue 3 / React 18): standalone 1:1 and group audio/video integration. Flutter: demo setup, 1-on-1 and group calls, integration, and feature extensions. Native iOS and Android: basic foreground audio/video calling in an existing app | • *"Let me try the Flutter calling demo"*<br>• *"Add video calling to my iOS app"*<br>• *"Integrate voice and video calls into my Android app"*<br>• *"The incoming call screen is not appearing"* |
 | **Live** | Coming soon | Guided integration is not yet available | • *"Show me the documentation for audience co-hosting"*<br>• *"What live-streaming capabilities does Tencent RTC provide?"* |
 | **RTC Engine** | Coming soon | Guided integration is not yet available | • *"How do I publish and subscribe to audio and video tracks?"*<br>• *"Show me the RTC Engine room-management documentation"* |
 
